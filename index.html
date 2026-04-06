@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arif Vegetable Market</title>
+    <style>
+        :root { --whatsapp: #25D366; --dark: #075E54; --bg: #ece5dd; --white: #ffffff; --blue: #34B7F1; --red: #e74c3c; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg); color: #333; }
+        
+        header { background: var(--dark); color: white; padding: 15px; text-align: center; position: sticky; top: 0; z-index: 1000; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .sub-head { font-size: 0.8rem; opacity: 0.8; }
+
+        .overlay { position: fixed; inset: 0; background: var(--white); z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+        #vendor-screen { display: none; overflow-y: auto; justify-content: flex-start; padding-top: 50px; }
+
+        .container { padding: 15px; max-width: 600px; margin: auto; padding-bottom: 350px; }
+        
+        .card { background: var(--white); border-radius: 12px; padding: 15px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid var(--dark); }
+        .name { font-weight: bold; font-size: 1.2rem; color: #111; margin-bottom: 2px; }
+        .price { color: #555; font-size: 0.95rem; margin-bottom: 12px; font-weight: 500; }
+        
+        .ctrls { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 10px; }
+        .qty-box { display: flex; align-items: center; gap: 15px; background: #f4f4f4; border-radius: 8px; padding: 6px 12px; }
+        .q-btn { border: none; background: #ddd; width: 35px; height: 35px; border-radius: 50%; font-weight: bold; font-size: 1.3rem; cursor: pointer; }
+        
+        .btn { background: var(--whatsapp); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; width: 100%; cursor: pointer; font-size: 1rem; }
+        .btn-add { width: auto; padding: 8px 20px; background: var(--dark); }
+
+        #cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); padding: 15px; border-top: 1px solid #ddd; z-index: 2000; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); }
+        .cart-list { max-height: 100px; overflow-y: auto; font-size: 0.9rem; margin-bottom: 10px; }
+        .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f9f9f9; }
+        
+        .toggles { display: flex; gap: 8px; margin-bottom: 10px; }
+        .t-btn { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 8px; background: #f9f9f9; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+        .t-btn.active { background: var(--dark); color: white; border-color: var(--dark); }
+        
+        input, select, textarea { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 1rem; font-family: inherit; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen" class="overlay">
+    <h1 style="color:var(--dark)">Arif Vegetable Market</h1>
+    <p>Please enter your mobile to browse</p>
+    <input type="tel" id="u-phone" placeholder="10 Digit Mobile Number">
+    <button class="btn" onclick="login()">Enter Shop</button>
+</div>
+
+<div id="vendor-screen" class="overlay">
+    <h2>Inventory Manager</h2>
+    <div id="v-list" style="width:100%; max-width: 400px;"></div>
+    <button class="btn" style="background:var(--blue); margin-top:10px;" onclick="addVItem()">+ Add Product</button>
+    <button class="btn" onclick="saveV()" style="margin-top:10px">Save Changes</button>
+    <button onclick="hideV()" style="background:none; border:none; margin-top:15px; color:#666">Back to Shop</button>
+</div>
+
+<header>
+    <div style="text-align: left;">
+        <h2 style="margin:0;">Arif Market</h2>
+        <div class="sub-head">Today's Price List</div>
+    </div>
+    <div onclick="showV()" style="cursor:pointer; font-size:1.5rem">⚙️</div>
+</header>
+
+<div class="container" id="p-list"></div>
+
+<div id="cart-bar" style="display:none">
+    <div id="cart-items" class="cart-list"></div>
+    
+    <div class="toggles">
+        <button id="s-pick" class="t-btn active" onclick="setSvc('Pick')">Pickup</button>
+        <button id="s-del" class="t-btn" onclick="setSvc('Del')">Delivery (+₹50)</button>
+    </div>
+
+    <div id="box-pick">
+        <select id="p-loc">
+            <option value="">-- Choose Pickup Location --</option>
+            <option value="Kausar Baug">Kausar Baug</option>
+            <option value="Meetha Nagar">Meetha Nagar</option>
+            <option value="Salunkhe Vihar">Salunkhe Vihar</option>
+            <option value="Camp">Camp</option>
+        </select>
+    </div>
+    <div id="box-del" class="hidden">
+        <textarea id="d-addr" placeholder="Enter Full Home Address..." rows="2"></textarea>
+    </div>
+
+    <div class="row" style="font-weight:bold; font-size:1.2rem; color:var(--dark); border-top:2px solid #eee; padding:10px 0;">
+        <span>Total:</span><span id="c-total">₹0</span>
+    </div>
+
+    <button class="btn" onclick="checkout()">Confirm Order on WhatsApp</button>
+    <div style="text-align:center; font-size:0.7rem; color:#888; margin-top:5px;">Payment: Cash on Delivery/Pickup</div>
+</div>
+
+<script>
+    const V_PHONE = "917499530974"; 
+    const DEL_FEE = 50;
+    
+    let inv = [
+        { id: 1, name: "Kanda (Onion)", price: 5 },
+        { id: 2, name: "Batata (Potato)", price: 6.25 }
+    ];
+    let cart = {};
+    let mode = 'Pick';
+
+    window.onload = () => {
+        const saved = localStorage.getItem('kirana_precision_v2');
+        if(saved) inv = JSON.parse(saved);
+        if(localStorage.getItem('cust_phone')) document.getElementById('login-screen').style.display='none';
+        render();
+    };
+
+    function render() {
+        const div = document.getElementById('p-list');
+        div.innerHTML = inv.map(p => `
+            <div class="card">
+                <div class="name">${p.name}</div>
+                <div class="price">₹${p.price.toFixed(2)} / 250g</div>
+                <div class="ctrls">
+                    <div class="qty-box">
+                        <button class="q-btn" onclick="updQty(${p.id}, -250)">-</button>
+                        <span id="qty-${p.id}" data-raw="250" style="font-weight:bold; width:80px; text-align:center;">250 gm</span>
+                        <button class="q-btn" onclick="updQty(${p.id}, 250)">+</button>
+                    </div>
+                    <button class="btn btn-add" onclick="addToCart(${p.id})">Add</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function updQty(id, delta) {
+        const el = document.getElementById(`qty-${id}`);
+        let currentRaw = parseInt(el.getAttribute('data-raw'));
+        let newVal = Math.max(250, currentRaw + delta);
+        el.setAttribute('data-raw', newVal);
+        el.innerText = newVal >= 1000 ? (newVal / 1000).toFixed(2) + ' kg' : newVal + ' gm';
+    }
+
+    function addToCart(id) {
+        const p = inv.find(x => x.id === id);
+        const el = document.getElementById(`qty-${id}`);
+        const rawGrams = parseInt(el.getAttribute('data-raw'));
+        if(cart[id]) cart[id].g += rawGrams; else cart[id] = { ...p, g: rawGrams };
+        el.setAttribute('data-raw', 250); el.innerText = '250 gm';
+        updateCart();
+    }
+
+    function updateCart() {
+        let itemsTotal = 0; let html = '';
+        for(let id in cart) {
+            let cost = cart[id].price * (cart[id].g / 250);
+            itemsTotal += cost;
+            let weightLabel = cart[id].g >= 1000 ? (cart[id].g / 1000).toFixed(2) + ' kg' : cart[id].g + ' gm';
+            html += `<div class="row">
+                        <span>${cart[id].name} (${weightLabel})</span>
+                        <span>₹${cost.toFixed(2)} <b onclick="delItem(${id})" style="color:red; cursor:pointer; margin-left:8px;">✕</b></span>
+                    </div>`;
+        }
+        let finalTotal = itemsTotal + (mode === 'Del' ? DEL_FEE : 0);
+        document.getElementById('c-total').innerText = '₹' + finalTotal.toFixed(2);
+        document.getElementById('cart-items').innerHTML = html;
+        document.getElementById('cart-bar').style.display = itemsTotal > 0 ? 'block' : 'none';
+    }
+
+    function delItem(id) { delete cart[id]; updateCart(); }
+
+    function setSvc(s) {
+        mode = s;
+        document.getElementById('s-pick').className = s==='Pick' ? 't-btn active' : 't-btn';
+        document.getElementById('s-del').className = s==='Del' ? 't-btn active' : 't-btn';
+        document.getElementById('box-pick').style.display = s==='Pick' ? 'block' : 'none';
+        document.getElementById('box-del').style.display = s==='Del' ? 'block' : 'none';
+        updateCart();
+    }
+
+    function checkout() {
+        const loc = mode === 'Pick' ? document.getElementById('p-loc').value : document.getElementById('d-addr').value;
+        if(!loc || loc === "") return alert("Please provide location or address");
+
+        let itemsTotal = Object.values(cart).reduce((s, i) => s + (i.price * (i.g/250)), 0);
+        let finalTotal = itemsTotal + (mode === 'Del' ? DEL_FEE : 0);
+
+        let msg = `*NEW ORDER CONFIRMED*%0A`;
+        msg += `Type: ${mode === 'Pick' ? 'PICKUP' : 'DELIVERY'}%0A`;
+        msg += `Address/Point: ${loc}%0A%0A`;
+        msg += `*Items Ordered:*%0A`;
+        
+        for(let id in cart) { 
+            let w = cart[id].g >= 1000 ? (cart[id].g/1000).toFixed(2)+' kg' : cart[id].g+' gm';
+            msg += `- ${cart[id].name} (${w}) : ₹${(cart[id].price * (cart[id].g/250)).toFixed(2)}%0A`; 
+        }
+        
+        if(mode === 'Del') msg += `%0ADelivery Fee: ₹50.00`;
+        msg += `%0A%0A*TOTAL PAYABLE: ₹${finalTotal.toFixed(2)}*%0APayment: Cash Only`;
+        
+        window.open(`https://wa.me/${V_PHONE}?text=${msg}`);
+        cart = {}; updateCart();
+    }
+
+    function login() {
+        const ph = document.getElementById('u-phone').value;
+        if(ph.length < 10) return alert("Please enter a valid mobile number");
+        localStorage.setItem('cust_phone', ph);
+        document.getElementById('login-screen').style.display='none';
+    }
+
+    function showV() {
+        if (btoa(prompt("Admin Access Code:")) === "NzQ2MjY2") { 
+            document.getElementById('vendor-screen').style.display = 'flex'; 
+            renderV(); 
+        } else { alert("Incorrect Code"); }
+    }
+    
+    function hideV() { document.getElementById('vendor-screen').style.display='none'; }
+    
+    function renderV() {
+        document.getElementById('v-list').innerHTML = inv.map((p,i) => `
+            <div style="background:#f0f0f0; margin-bottom:12px; padding:12px; border-radius:10px; border:1px solid #ccc; text-align:left;">
+                <label style="font-size:0.7rem; font-weight:bold">Product Name</label>
+                <input type="text" value="${p.name}" onchange="inv[${i}].name=this.value">
+                <label style="font-size:0.7rem; font-weight:bold">Price per 250g</label>
+                <input type="number" value="${p.price}" onchange="inv[${i}].price=parseFloat(this.value)">
+                <button onclick="inv.splice(${i},1); renderV();" style="background:var(--red); color:white; border:none; padding:8px; border-radius:6px; width:100%; font-weight:bold;">Remove</button>
+            </div>
+        `).join('');
+    }
+    
+    function addVItem() { inv.push({id: Date.now(), name: "New Product", price: 0}); renderV(); }
+    function saveV() { localStorage.setItem('kirana_precision_v2', JSON.stringify(inv)); render(); hideV(); }
+</script>
+</body>
+</html>
